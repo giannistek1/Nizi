@@ -93,6 +93,13 @@ class FakeApiInterceptor(private val db: FakeApiDatabase) : Interceptor {
             "POST" -> {
                 val obj = normalize(body ?: JsonObject())
                 obj.remove("id")
+                // A food can only be a favorite once per patient
+                if (collection == "my-foods") {
+                    val existing = db.all(collection).firstOrNull {
+                        value(it, "food") == value(obj, "food") && value(it, "patients_id") == value(obj, "patients_id")
+                    }
+                    if (existing != null) return 200 to output(collection, existing)
+                }
                 200 to output(collection, db.insert(collection, obj))
             }
 

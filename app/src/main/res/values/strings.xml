@@ -31,6 +31,9 @@
     <string name="login_as_dietist">Inloggen als diëtist</string>
     <string name="logout">Uitloggen</string>
     <string name="name">Naam</string>
+    <string name="username_info">Uitleg gebruikersnaam</string>
+    <string name="username_info_text">Je gebruikersnaam is je voornaam en achternaam aan elkaar, zonder spaties.\n\nVoorbeeld: Jan van der Berg → JanvanderBerg\n\nJe kunt ook inloggen met je e-mailadres.</string>
+    <string name="ok">OK</string>
     <string name="username">Gebruikersnaam</string>
     <string name="password">Wachtwoord</string>
     <string name="show_password">Wachtwoord tonen</string>

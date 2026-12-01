@@ -290,6 +290,7 @@ class AddPatientDietaryActivity : BaseActivity() {
 
             // Save userId for the patient that needs to be updated
             userId = result.id
+            addPatientViewModel.user.id = result.id
 
             addPatientUserIdAsyncTask().execute()
         }

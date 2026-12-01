@@ -90,6 +90,14 @@ class LoginActivity : BaseActivity() {
             startActivity(intent)
         }
 
+        binding.activityLoginBtnUsernameInfo.setOnClickListener {
+            androidx.appcompat.app.AlertDialog.Builder(this)
+                .setTitle(R.string.username)
+                .setMessage(R.string.username_info_text)
+                .setPositiveButton(R.string.ok, null)
+                .show()
+        }
+
         binding.activityLoginBtnTogglePassword.setOnClickListener {
             val et = binding.activityLoginEtPassword
             val show = et.transformationMethod is android.text.method.PasswordTransformationMethod

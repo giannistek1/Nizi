@@ -171,7 +171,7 @@ class AddPatientActivity : BaseActivity() {
                 username = firstNameET.text.toString().trim() + lastNameWithoutSpaces,
                 email = emailET.text.toString().trim(),
                 password = passwordET.text.toString().trim(),
-                role = 4 // Patient role
+                role = 1 // Patient role (see FakeApiSeeder roles)
             ),
             // Update corresponding user later when its made
             patient = PatientShort(

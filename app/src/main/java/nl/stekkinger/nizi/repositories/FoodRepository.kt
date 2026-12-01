@@ -254,26 +254,45 @@ class FoodRepository : Repository() {
     // Get all favorite foods of a user
     fun getFavorites(): MutableStateFlow<FavoritesState> {
         _favoritesState.value = FavoritesState.Loading
-        // TODO: Null pointer exception
-//        service.getFavoriteFood(authHeader = authHeader, patientId = GeneralHelper.getUser().patient!!.id).enqueue(object : Callback<ArrayList<MyFoodResponse>> {
-//            override fun onResponse(call: Call<ArrayList<MyFoodResponse>>, response: Response<ArrayList<MyFoodResponse>>) {
-//                if (response.isSuccessful && response.body() != null) {
-//                    _favoritesState.value = FavoritesState.Success(response.body()!!)
-//                } else {
-//                    _favoritesState.value = FavoritesState.Empty
-//                }
-//            }
-//            override fun onFailure(call: Call<ArrayList<MyFoodResponse>>, t: Throwable) {
-//                _favoritesState.value = FavoritesState.Error(t.message!!)
-//            }
-//        })
+
+        val patientId = currentPatientId()
+        d("Favorites", "Fetching favorites for patient $patientId")
+        if (patientId == null) { _favoritesState.value = FavoritesState.Success(arrayListOf()); return _favoritesState }
+
+        service.getFavoriteFood(authHeader = authHeader, patientId = patientId).enqueue(object : Callback<ArrayList<MyFoodResponse>> {
+            override fun onResponse(call: Call<ArrayList<MyFoodResponse>>, response: Response<ArrayList<MyFoodResponse>>) {
+                d("Favorites", "Response ${response.code()}: ${response.body()?.size} favorites")
+                if (response.isSuccessful && response.body() != null) {
+                    // Skip favorites whose food no longer exists
+                    @Suppress("SENSELESS_COMPARISON")
+                    val list = ArrayList(response.body()!!.filter { it.food != null && it.food.food_meal_component != null })
+                    _favoritesState.value = FavoritesState.Success(list)
+                } else {
+                    _favoritesState.value = FavoritesState.Success(arrayListOf())
+                }
+            }
+            override fun onFailure(call: Call<ArrayList<MyFoodResponse>>, t: Throwable) {
+                android.util.Log.e("Favorites", "Fetching favorites failed", t)
+                _favoritesState.value = FavoritesState.Error(t.message ?: "Error")
+            }
+        })
         return _favoritesState
+    }
+
+    /** Patient id of the logged in patient; falls back to the id stored at login. */
+    private fun currentPatientId(): Int? {
+        val fromUser = GeneralHelper.getUser().patient?.id
+        if (fromUser != null && fromUser > 0) return fromUser
+        if (GeneralHelper.prefs.getBoolean(GeneralHelper.PREF_IS_DOCTOR, false)) return null
+        return GeneralHelper.getDoctorId().takeIf { it > 0 }
     }
 
     // Adding a favorite food for a user
     fun addFavorite(id: Int) {
         _toggleFavoriteState.value = State.Loading
-        val myFoodRequest = MyFoodRequest(food = id, patients_id = GeneralHelper.getUser().patient!!.id )
+        val patientId = currentPatientId()
+        if (patientId == null) { _toggleFavoriteState.value = State.Error("No patient"); return }
+        val myFoodRequest = MyFoodRequest(food = id, patients_id = patientId)
         service.addFavoriteFood(authHeader = authHeader, body = myFoodRequest).enqueue(object : Callback<Unit> {
             override fun onResponse(call: Call<Unit>, response: Response<Unit>) {
                 if (response.isSuccessful) {

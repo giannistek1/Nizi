@@ -29,6 +29,108 @@ class FakeApiDatabase(context: Context) : SQLiteOpenHelper(context, DB_NAME, nul
         onCreate(db)
     }
 
+    override fun onOpen(db: SQLiteDatabase) {
+        super.onOpen(db)
+        if (!db.isReadOnly) {
+            removeBrokenPatients(db)
+            syncSeededFoods(db)
+        }
+    }
+
+    /**
+     * Copies the foods from FakeApiSeeder into the existing database, so changes to the seeder
+     * (images, nutrition values, barcodes) show up without wiping all data.
+     * Consumptions keep their own copy of the food, so their image is updated as well.
+     */
+    private fun syncSeededFoods(db: SQLiteDatabase) {
+        val seeded = FakeApiSeeder.foods()
+        db.beginTransaction()
+        try {
+            for (food in seeded) {
+                val id = food.get("id").asInt
+                val values = ContentValues().apply {
+                    put("collection", "foods"); put("id", id); put("json", food.toString())
+                }
+                db.insertWithOnConflict(TABLE, null, values, SQLiteDatabase.CONFLICT_REPLACE)
+            }
+
+            val images = seeded.associate {
+                it.get("id").asInt to it.getAsJsonObject("food_meal_component").get("image_url").asString
+            }
+            db.rawQuery("SELECT id, json FROM $TABLE WHERE collection = ?", arrayOf("consumptions")).use { c ->
+                while (c.moveToNext()) {
+                    val obj = JsonParser.parseString(c.getString(1)).asJsonObject
+                    val component = obj.get("food_meal_component")?.takeIf { it.isJsonObject }?.asJsonObject ?: continue
+                    val foodId = component.get("foodId")?.takeIf { !it.isJsonNull }?.asInt ?: continue
+                    val image = images[foodId] ?: continue
+                    if (component.get("image_url")?.takeIf { !it.isJsonNull }?.asString == image) continue
+                    component.addProperty("image_url", image)
+                    db.update(TABLE, ContentValues().apply { put("json", obj.toString()) },
+                        "collection = ? AND id = ?", arrayOf("consumptions", c.getInt(0).toString()))
+                }
+            }
+            db.setTransactionSuccessful()
+        } finally {
+            db.endTransaction()
+        }
+    }
+
+    /**
+     * Removes users with a non-existing role (e.g. old patients created with role 4) and
+     * patients without a login user, including all their linked data.
+     */
+    private fun removeBrokenPatients(db: SQLiteDatabase) {
+        fun rows(collection: String): List<JsonObject> {
+            val list = arrayListOf<JsonObject>()
+            db.rawQuery("SELECT json FROM $TABLE WHERE collection = ?", arrayOf(collection)).use { c ->
+                while (c.moveToNext()) list.add(JsonParser.parseString(c.getString(0)).asJsonObject)
+            }
+            return list
+        }
+        fun ref(o: JsonObject, field: String): Int? {
+            val el = o.get(field) ?: return null
+            if (el.isJsonNull) return null
+            if (el.isJsonObject) return el.asJsonObject.get("id")?.takeIf { !it.isJsonNull }?.asInt
+            return runCatching { el.asInt }.getOrNull()
+        }
+        fun del(collection: String, id: Int) =
+            db.delete(TABLE, "collection = ? AND id = ?", arrayOf(collection, id.toString()))
+
+        val roleIds = rows("roles").mapNotNull { ref(it, "id") }.toSet()
+        if (roleIds.isEmpty()) return
+        val users = rows("users")
+        val badUsers = users.filter { ref(it, "role") !in roleIds }
+        val badUserIds = badUsers.mapNotNull { ref(it, "id") }.toSet()
+        val validUserIds = users.mapNotNull { ref(it, "id") }.toSet() - badUserIds
+
+        val badPatientIds = rows("patients").filter {
+            val userId = ref(it, "user")
+            userId == null || userId !in validUserIds
+        }.mapNotNull { ref(it, "id") }.toSet() + badUsers.mapNotNull { ref(it, "patient") }
+
+        if (badUserIds.isEmpty() && badPatientIds.isEmpty()) return
+
+        db.beginTransaction()
+        try {
+            badUserIds.forEach { del("users", it) }
+            // Users of removed patients
+            users.filter { ref(it, "patient") in badPatientIds }.mapNotNull { ref(it, "id") }.forEach { del("users", it) }
+            badPatientIds.forEach { del("patients", it) }
+            val children = mapOf(
+                "dietary-managements" to "patient", "consumptions" to "patient", "feedbacks" to "patient",
+                "meals" to "patient", "my-foods" to "patients_id"
+            )
+            for ((collection, field) in children) {
+                rows(collection).filter { ref(it, field) in badPatientIds }
+                    .mapNotNull { ref(it, "id") }.forEach { del(collection, it) }
+            }
+            db.setTransactionSuccessful()
+        } finally {
+            db.endTransaction()
+        }
+        android.util.Log.i("FakeApi", "Removed broken users $badUserIds and patients $badPatientIds")
+    }
+
     @Synchronized
     fun all(collection: String): List<JsonObject> {
         val result = arrayListOf<JsonObject>()

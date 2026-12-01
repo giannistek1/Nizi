@@ -97,17 +97,21 @@ class FoodViewFragment : NavigationChildFragment() {
                 when(it) {
                     is FoodRepository.FavoritesState.Success -> {
                         val favorites: java.util.ArrayList<MyFood> = java.util.ArrayList()
+                        mFavoriteSelected = 0
                         for (fav in it.data) {
                             val food = MyFood(id = fav.id, food = fav.food.id)
                             favorites.add(food)
                             if (mFood.id == fav.food.id) mFavoriteSelected = fav.id
                         }
                         model.setFavorites(favorites)
+                        isLiked(mFavoriteSelected != 0)
                     }
                     else -> {}
                 }
             }
         }
+
+        model.fetchFavorites()
 
 
 

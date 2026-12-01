@@ -11,7 +11,6 @@ import androidx.lifecycle.lifecycleScope
 import androidx.recyclerview.widget.ItemTouchHelper
 import androidx.recyclerview.widget.LinearLayoutManager
 import androidx.recyclerview.widget.RecyclerView
-import com.google.gson.Gson
 import nl.stekkinger.nizi.R
 import nl.stekkinger.nizi.adapters.FoodSearchAdapter
 import nl.stekkinger.nizi.classes.DiaryViewModel
@@ -19,7 +18,6 @@ import nl.stekkinger.nizi.classes.diary.Food
 import nl.stekkinger.nizi.classes.diary.MyFoodResponse
 import nl.stekkinger.nizi.classes.helper_classes.GeneralHelper
 import nl.stekkinger.nizi.classes.weight_unit.WeightUnit
-import nl.stekkinger.nizi.classes.weight_unit.WeightUnitHolder
 import nl.stekkinger.nizi.databinding.FragmentFavoritesBinding
 import nl.stekkinger.nizi.repositories.FoodRepository
 
@@ -62,17 +60,16 @@ class FavoritesFragment: NavigationChildFragment() {
                         var foodList: ArrayList<Food> = arrayListOf()
 
                         // getting weight units
-                        val gson = Gson()
-                        val json: String = GeneralHelper.prefs.getString(GeneralHelper.PREF_WEIGHT_UNIT, "")!!
-                        val weightUnitHolder: WeightUnitHolder = gson.fromJson(json, WeightUnitHolder::class.java)
+                        val weightUnits = GeneralHelper.getWeightUnitHolder()?.weightUnits
 
                         for (foodResponse: MyFoodResponse in it.data) {
                             Log.i("onResponse", foodResponse.toString())
 
+                            val wu = weightUnits?.find { w -> w.id == foodResponse.food.weight_unit }
                             val weightUnit = WeightUnit(
                                 id = foodResponse.food.weight_unit,
-                                unit = weightUnitHolder.weightUnits[foodResponse.food.weight_unit -1].unit,
-                                short = weightUnitHolder.weightUnits[foodResponse.food.weight_unit -1].short
+                                unit = wu?.unit ?: "gram",
+                                short = wu?.short ?: "gr"
                             )
 
                             val food = Food(
@@ -155,6 +152,7 @@ class FavoritesFragment: NavigationChildFragment() {
                 direction: Int
             ) {
                 adapter.removeItem(viewHolder.adapterPosition)
+                binding.fragmentAddFoodTxtAmount.text = "Aantal (${adapter.itemCount})"
             }
         }
 }

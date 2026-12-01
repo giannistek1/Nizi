@@ -65,15 +65,24 @@ object FakeApiSeeder {
                 "minimum" to range.first, "maximum" to range.second, "is_active" to true, "patient" to 1))
         }
 
+        foods().forEach { add("foods", it) }
+        seedExtras(::add)
+    }
+
+    /** Seeded foods. Also synced into an existing database on every app start (see FakeApiDatabase.onOpen). */
+    fun foods(): List<JsonObject> {
+        val list = arrayListOf<JsonObject>()
+        fun add(@Suppress("UNUSED_PARAMETER") collection: String, o: JsonObject) { list.add(o) }
+
         // Foods
         add("foods", food(1, "Appel (Elstar)", "Elstar appel", 52f, 0.3f, 0.107f, 0.001f, 86f, 2.4f, 100f, 2,
-            "https://fruitmasters.com/wp-content/uploads/2020/04/2020_Packshot_Elstar_500x500px-300x300.png", "8710400000001"))
+            "https://fruitmasters.com/wp-content/uploads/2020/04/2020_Packshot_Elstar_500x500px-300x300.png", "08721569351915"))
         add("foods", food(2, "Volle melk (Campina)", "Volle melk van Campina", 63f, 3.4f, 0.15f, 0.045f, 88f, 0f, 250f, 4,
-            "https://d3r3h30p75xj6a.cloudfront.net/artikelen/155532_1_407418_638149077088485279.png?width=500&height=500&mode=crop", "8710400000002"))
+            "https://www.campina.nl/sites/rfc/files/styles/product_hero_md/public/media/images/13798%20Campina%20Melk%20Packshots_Verse%20Volle%20Melk%200%2C5L%204000x4000_v1.png", "8713300002712"))
         add("foods", food(3, "Volkoren brood", "Snee volkoren brood", 85f, 3.6f, 0.09f, 0.16f, 13f, 2.3f, 35f, 2, "", "8710400000003"))
-        add("foods", food(4, "Banaan", "Banaan, middelgroot", 89f, 1.1f, 0.358f, 0.001f, 75f, 2.6f, 120f, 2, "", "8710400000004"))
+        add("foods", food(4, "Banaan", "Banaan, middelgroot", 89f, 1.1f, 0.358f, 0.001f, 75f, 2.6f, 120f, 2, "https://pngimg.com/uploads/banana/banana_PNG842.png", "8710400000004"))
         add("foods", food(5, "Kipfilet", "Kipfilet, gebakken", 165f, 31f, 0.256f, 0.074f, 65f, 0f, 100f, 2, "", "8710400000005"))
-        add("foods", food(6, "Water", "Kraanwater", 0f, 0f, 0f, 0f, 100f, 0f, 250f, 4, "", "8710400000006"))
+        add("foods", food(6, "Water", "Kraanwater", 0f, 0f, 0f, 0f, 100f, 0f, 250f, 4, "https://www.lunch.nl/wp-content/uploads/2020/12/lunchnl-spa-blauw.jpg", "5410013128700"))
 
         // Values per 100 g / 100 ml (potassium & sodium in grams), portion_size = typical portion
         add("foods", food(7, "Wit brood", "Snee wit brood", 250f, 8.5f, 0.11f, 0.45f, 37f, 2.7f, 35f, 2, "", "8710400000007"))
@@ -98,6 +107,10 @@ object FakeApiSeeder {
         add("foods", food(26, "Koffie (zwart)", "Zwarte koffie", 2f, 0.1f, 0.09f, 0.002f, 99f, 0f, 125f, 4, "", "8710400000026"))
         add("foods", food(27, "Thee", "Thee zonder suiker", 1f, 0f, 0.02f, 0.003f, 100f, 0f, 150f, 4, "", "8710400000027"))
 
+        return list
+    }
+
+    private fun seedExtras(add: (String, JsonObject) -> Unit) {
         // Feedback (patient 1)
         add("feedbacks", obj("id" to 1, "title" to "Gesprek samenvatting",
             "comment" to "Even beter op uw eiwit-inname letten!", "date" to "2024-01-01",
