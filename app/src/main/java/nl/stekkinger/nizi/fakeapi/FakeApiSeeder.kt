@@ -82,7 +82,7 @@ object FakeApiSeeder {
         add("foods", food(3, "Volkoren brood", "Snee volkoren brood", 85f, 3.6f, 0.09f, 0.16f, 13f, 2.3f, 35f, 2, "", "8710400000003"))
         add("foods", food(4, "Banaan", "Banaan, middelgroot", 89f, 1.1f, 0.358f, 0.001f, 75f, 2.6f, 120f, 2, "https://pngimg.com/uploads/banana/banana_PNG842.png", "8710400000004"))
         add("foods", food(5, "Kipfilet", "Kipfilet, gebakken", 165f, 31f, 0.256f, 0.074f, 65f, 0f, 100f, 2, "", "8710400000005"))
-        add("foods", food(6, "Water", "Kraanwater", 0f, 0f, 0f, 0f, 100f, 0f, 250f, 4, "https://www.lunch.nl/wp-content/uploads/2020/12/lunchnl-spa-blauw.jpg", "5410013128700"))
+        add("foods", food(6, "Water", "Kraanwater", 0f, 0f, 0f, 0f, 250f, 0f, 250f, 4, "https://www.lunch.nl/wp-content/uploads/2020/12/lunchnl-spa-blauw.jpg", "5410013128700"))
 
         // Values per 100 g / 100 ml (potassium & sodium in grams), portion_size = typical portion
         add("foods", food(7, "Wit brood", "Snee wit brood", 250f, 8.5f, 0.11f, 0.45f, 37f, 2.7f, 35f, 2, "", "8710400000007"))
@@ -93,7 +93,7 @@ object FakeApiSeeder {
         add("foods", food(12, "Smeerkaas 20+", "Smeerkaas light", 180f, 13f, 0.15f, 1.0f, 65f, 0f, 15f, 2, "", "8710400000012"))
         add("foods", food(13, "Halfvolle melk", "Halfvolle melk", 46f, 3.5f, 0.16f, 0.044f, 89f, 0f, 250f, 4, "", "8710400000013"))
         add("foods", food(14, "Karnemelk", "Karnemelk", 37f, 3.3f, 0.15f, 0.05f, 91f, 0f, 250f, 4, "", "8710400000014"))
-        add("foods", food(15, "Spa Rood", "Bruisend mineraalwater", 0f, 0f, 0f, 0.01f, 100f, 0f, 250f, 4, "", "8710400000015"))
+        add("foods", food(15, "Spa Rood", "Bruisend mineraalwater", 0f, 0f, 0f, 0.01f, 250f, 0f, 250f, 4, "https://shinzo.nl/wp-content/uploads/2023/06/spa-rood-intense.png", "5410013137016"))
         add("foods", food(16, "Ei (gekookt)", "Kippenei, gekookt", 140f, 12.5f, 0.13f, 0.14f, 75f, 0f, 55f, 2, "", "8710400000016"))
         add("foods", food(17, "Roomboter", "Roomboter, ongezouten", 740f, 0.7f, 0.02f, 0.01f, 16f, 0f, 5f, 2, "", "8710400000017"))
         add("foods", food(18, "Halvarine", "Halvarine voor op brood", 350f, 0f, 0.01f, 0.4f, 60f, 0f, 5f, 2, "", "8710400000018"))
@@ -105,7 +105,7 @@ object FakeApiSeeder {
         add("foods", food(24, "Witte rijst (gekookt)", "Witte rijst, gekookt", 130f, 2.7f, 0.035f, 0.001f, 68f, 0.4f, 150f, 2, "", "8710400000024"))
         add("foods", food(25, "Broccoli (gekookt)", "Broccoli, gekookt", 35f, 2.4f, 0.29f, 0.04f, 89f, 3.3f, 150f, 2, "", "8710400000025"))
         add("foods", food(26, "Koffie (zwart)", "Zwarte koffie", 2f, 0.1f, 0.09f, 0.002f, 99f, 0f, 125f, 4, "", "8710400000026"))
-        add("foods", food(27, "Thee", "Thee zonder suiker", 1f, 0f, 0.02f, 0.003f, 100f, 0f, 150f, 4, "", "8710400000027"))
+        add("foods", food(27, "Thee", "Thee zonder suiker", 1f, 0f, 0.02f, 0.003f, 150f, 0f, 150f, 4, "", "8710400000027"))
 
         return list
     }
