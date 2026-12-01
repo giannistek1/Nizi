@@ -26,7 +26,7 @@
     <dimen name="mealTimeAddIconSize">35dp</dimen>
     <dimen name="buttonIconSize">28dp</dimen>
 
-    <dimen name="dietaryInputSize">95dp</dimen>
+    <dimen name="dietaryInputSize">71dp</dimen> <!-- 75% of the original 95dp -->
 
     <!-- Button -->
     <dimen name="paddingButton">6dp</dimen>

@@ -169,6 +169,9 @@ class PatientHomeFragment : BaseFragment() {
 
     fun refreshGuidelines()
     {
+        // Fragment can be detached when an old background task finishes after the activity was recreated
+        if (!isAdded || activity == null || view == null) return
+
         // Fragment patient home ll guidelines might be null because activity + fragment refresh after editing patient
         if (patientData != null && binding.fragmentPatientHomeLlGuidelines != null) {
             GuidelinesHelper.initializeGuidelines(activity, binding.fragmentPatientHomeLlGuidelines, patientData.diets)
@@ -202,6 +205,7 @@ class PatientHomeFragment : BaseFragment() {
 
         override fun onPostExecute(result: ArrayList<ConsumptionResponse>?) {
             super.onPostExecute(result)
+            if (!isAdded || view == null) return
 
             // Loader
             loader.visibility = View.GONE

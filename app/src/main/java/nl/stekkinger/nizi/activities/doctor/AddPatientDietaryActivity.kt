@@ -12,6 +12,7 @@ import nl.stekkinger.nizi.activities.BaseActivity
 import nl.stekkinger.nizi.classes.dietary.DietaryManagement
 import nl.stekkinger.nizi.classes.dietary.DietaryManagementShort
 import nl.stekkinger.nizi.classes.dietary.DietaryRestriction
+import nl.stekkinger.nizi.classes.helper_classes.DietaryFieldHelper
 import nl.stekkinger.nizi.classes.helper_classes.GeneralHelper
 import nl.stekkinger.nizi.classes.login.UserLogin
 import nl.stekkinger.nizi.classes.patient.AddPatientViewModel
@@ -186,10 +187,12 @@ class AddPatientDietaryActivity : BaseActivity() {
             var maximumText: String
 
             // Loop through each restriction and check if filled in
-            for (i in 0 until dietaryRestrictionList.count()) {
+            for (restriction in dietaryRestrictionList) {
 
-                val minIndex = i*2      // 0 2 4 6 8 10
-                val maxIndex = i*2+1    // 1 3 5 7 9 11
+                // Match inputs by restriction name, not by API order
+                val field = DietaryFieldHelper.fieldIndex(restriction.description) ?: continue
+                val minIndex = field*2
+                val maxIndex = field*2+1
 
                 // Check empty, fill in with 0
                 if (textViewList[minIndex].text.isBlank())
@@ -204,7 +207,7 @@ class AddPatientDietaryActivity : BaseActivity() {
                 if (minimumText == "0" && maximumText == "0") continue
 
                 dietaryManagement = DietaryManagementShort(
-                    dietary_restriction = i+1,
+                    dietary_restriction = restriction.id,
                     minimum = textViewList[minIndex].text.toString().toInt(),
                     maximum = textViewList[maxIndex].text.toString().toInt(),
                     is_active = true,

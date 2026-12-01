@@ -40,8 +40,8 @@ class MealViewFragment : NavigationChildFragment() {
 
     override fun onCreateChildView(inflater: LayoutInflater, container: ViewGroup?, savedInstanceState: Bundle?
     ): View? {
-        val view: View = inflater.inflate(R.layout.fragment_food_view, container, false)
-        _binding = FragmentFoodViewBinding.inflate(layoutInflater)
+        _binding = FragmentFoodViewBinding.inflate(inflater, container, false)
+        val view: View = binding.root
 
         setHasOptionsMenu(true)
 

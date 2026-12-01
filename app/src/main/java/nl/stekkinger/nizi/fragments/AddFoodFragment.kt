@@ -31,8 +31,9 @@ class AddFoodFragment: NavigationChildFragment() {
 
     override fun onCreateChildView(inflater: LayoutInflater, container: ViewGroup?, savedInstanceState: Bundle?
     ): View? {
-        val view: View = inflater.inflate(R.layout.fragment_add_food, container, false)
-        _binding = FragmentAddFoodBinding.inflate(layoutInflater)
+        _binding = FragmentAddFoodBinding.inflate(inflater, container, false)
+        // Use the views of the layout that is actually shown (binding.root)
+        val view: View = binding.root
         setHasOptionsMenu(true)
 
         val searchView = view.findViewById(R.id.search_food) as SearchView
@@ -90,6 +91,9 @@ class AddFoodFragment: NavigationChildFragment() {
                 adapter.setFoodList(foodList)
             }
         })
+
+        // Show all products before the user starts typing
+        model.setFoodSearch("")
         // when a food is found by barcode scan
         lifecycleScope.launchWhenStarted {
             model.foodByBarcodeState.collect {

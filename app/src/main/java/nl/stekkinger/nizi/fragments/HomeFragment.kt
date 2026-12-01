@@ -64,7 +64,7 @@ class HomeFragment: BaseFragment() {
 //            val weightUnitHolder: WeightUnitHolder = gson.fromJson(json, WeightUnitHolder::class.java)
 //            weightUnitHolder.weightUnits
 //        }
-        weightUnits = LocalDb.weightUnits
+        weightUnits = GeneralHelper.getWeightUnitHolder()?.weightUnits ?: LocalDb.weightUnits
 
         user = GeneralHelper.getUser()
 
@@ -155,14 +155,11 @@ class HomeFragment: BaseFragment() {
 
     //region Get Consumptions
     private fun getConsumptions() {
-//        if (GeneralHelper.isAdmin()) {
+        if (GeneralHelper.isAdmin()) {
             getConsumptionsMockup()
-//        } else {
-//            // Check internet connection
-////            if (!GeneralHelper.hasInternetConnection(requireContext(), toastView, toastAnimation)) return
-//
-//            getConsumptionsAsyncTask().execute()
-//        }
+        } else {
+            getConsumptionsAsyncTask().execute()
+        }
     }
     inner class getConsumptionsAsyncTask() : AsyncTask<Void, Void, ArrayList<ConsumptionResponse>>()
     {

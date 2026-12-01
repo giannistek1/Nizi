@@ -88,14 +88,10 @@ class PatientFeedbackFragment : BaseFragment() {
             )
 
             // Admin guard
-//            if (GeneralHelper.isAdmin()) { addFeedbackMockup(); return@setOnClickListener }
-            addFeedbackMockup();
+            if (GeneralHelper.isAdmin()) { addFeedbackMockup(); return@setOnClickListener }
 
-            // Check internet connection
-//            if (!GeneralHelper.hasInternetConnection(binding.root.context!!, toastView, toastAnimation)) return@setOnClickListener
-
-//            if (addFeedbackAsyncTask().status != AsyncTask.Status.RUNNING)
-//                addFeedbackAsyncTask().execute()
+            if (addFeedbackAsyncTask().status != AsyncTask.Status.RUNNING)
+                addFeedbackAsyncTask().execute()
         }
 
         // Setup RV
@@ -108,11 +104,11 @@ class PatientFeedbackFragment : BaseFragment() {
 //        if (!GeneralHelper.hasInternetConnection(binding.root.context!!, toastView, toastAnimation)) return view
 
         // Get feedback
-//        if (GeneralHelper.isAdmin()) {
+        if (GeneralHelper.isAdmin()) {
             getConversationsMockup()
-//        } else {
-//            getConversationsAsyncTask().execute()
-//        }
+        } else {
+            getConversationsAsyncTask().execute()
+        }
 
         return binding.root
     }
@@ -150,7 +146,7 @@ class PatientFeedbackFragment : BaseFragment() {
 //            GeneralHelper.showAnimatedToast(toastView, toastAnimation, getString(R.string.fetched_feedbacks))
 
             // Save result
-            feedbackList = result!!.asReversed()
+            feedbackList = (result ?: arrayListOf()).asReversed()
             adapter.setConversationList(feedbackList)
         }
     }
@@ -173,11 +169,12 @@ class PatientFeedbackFragment : BaseFragment() {
             }
         }
 
-        override fun onPostExecute(result: Feedback) {
+        override fun onPostExecute(result: Feedback?) {
             super.onPostExecute(result)
 
             // Loader
             loader.visibility = View.GONE
+            if (result == null) return
 
             // Guards
 //            if (GeneralHelper.apiIsDown) { GeneralHelper.showAnimatedToast(toastView, toastAnimation, getString(R.string.api_is_down)); return }

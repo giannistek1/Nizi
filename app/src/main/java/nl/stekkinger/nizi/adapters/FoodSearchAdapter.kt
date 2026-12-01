@@ -50,7 +50,11 @@ class FoodSearchAdapter(
     // Replace the contents of a view (invoked by the layout manager)
     override fun onBindViewHolder(holder: ViewHolder, position: Int) {
         var food: Food = mDataset[position]
-        Picasso.get().load(food.image_url).resize(40, 40).into(holder.image)
+        // Picasso crashes on an empty path, so only load when there is a URL
+        if (food.image_url.isNotBlank())
+            Picasso.get().load(food.image_url).resize(40, 40).into(holder.image)
+        else
+            holder.image.setImageResource(R.drawable.ic_launcher_foreground)
         holder.title.text = food.name
         // Todo: change into string with template
         //holder.summary.text = Resources.getSystem().getString(R.string.portion_with_weightunit, food.portion_size.toString() + " " + food.weight_unit.unit)

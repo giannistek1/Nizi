@@ -33,6 +33,8 @@
     <string name="name">Naam</string>
     <string name="username">Gebruikersnaam</string>
     <string name="password">Wachtwoord</string>
+    <string name="show_password">Wachtwoord tonen</string>
+    <string name="hide_password">Wachtwoord verbergen</string>
     <string name="password_forgotten">Wachtwoord vergeten</string>
     <string name="password_forgotten_capitalized">WACHTWOORD VERGETEN</string>
     <string name="username_cant_be_empty">Gebruikersnaam mag niet leeg zijn</string>

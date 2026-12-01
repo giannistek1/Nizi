@@ -81,14 +81,13 @@ class MainActivity : BaseActivity() {
         user = GeneralHelper.getUser()
 
         // Get data
-//        if (GeneralHelper.isAdmin()) { getDoctorMockup(); return }
-        getDoctorMockup()
+        if (GeneralHelper.isAdmin()) { getDoctorMockup(); return }
 
         // Check internet connection
         if (!GeneralHelper.hasInternetConnection(this, customToastBinding, toastAnimation)) return
 
-//        getWeightUnits().execute()
-//        getDoctorAsyncTask().execute()
+        getWeightUnits().execute()
+        getDoctorAsyncTask().execute()
     }
 
     //region Toolbar
@@ -140,6 +139,7 @@ class MainActivity : BaseActivity() {
             }
 
             R.id.nav_conversation -> {
+                if (!::doctor.isInitialized) return@OnNavigationItemSelectedListener false
                 supportActionBar?.title = getString(R.string.conversations)
                 val fragment = ConversationFragment(user, doctor)
                 supportFragmentManager.beginTransaction().replace(binding.activityMainFragmentContainer.id,  fragment, fragment.javaClass.simpleName)

@@ -4,7 +4,6 @@ import android.app.Activity
 import android.content.Intent
 import android.os.AsyncTask
 import android.os.Bundle
-import android.view.Gravity
 import android.view.MenuItem
 import android.view.View
 import android.widget.EditText
@@ -15,6 +14,7 @@ import nl.stekkinger.nizi.activities.BaseActivity
 import nl.stekkinger.nizi.classes.dietary.DietaryManagement
 import nl.stekkinger.nizi.classes.dietary.DietaryManagementShort
 import nl.stekkinger.nizi.classes.dietary.DietaryRestriction
+import nl.stekkinger.nizi.classes.helper_classes.DietaryFieldHelper
 import nl.stekkinger.nizi.classes.helper_classes.GeneralHelper
 import nl.stekkinger.nizi.classes.login.UserLogin
 import nl.stekkinger.nizi.classes.patient.Patient
@@ -77,7 +77,7 @@ class EditPatientDietaryActivity : BaseActivity() {
         originalEmail = intent.extras!!.getString(GeneralHelper.EXTRA_ORIGINAL_EMAIL, "")
 
         // Get WeightUnits
-        weightUnitHolder = GeneralHelper.getWeightUnitHolder()!!
+        weightUnitHolder = GeneralHelper.getWeightUnitHolder() ?: WeightUnitHolder()
 
         patientData.diets.forEachIndexed { _, diet ->
             if (diet.description.contains("Calorie")) {
@@ -175,9 +175,11 @@ class EditPatientDietaryActivity : BaseActivity() {
             currentDietaryList = arrayListOf()
 
             // Save currentDietaryManagementList
-            dietaryRestrictionList.forEachIndexed { i, restriction ->
-                val minIndex = i*2      // 0 2 4 6 8 10
-                val maxIndex = i*2+1    // 1 3 5 7 9 11
+            dietaryRestrictionList.forEach { restriction ->
+                // Match inputs by restriction name, not by API order
+                val field = DietaryFieldHelper.fieldIndex(restriction.description) ?: return@forEach
+                val minIndex = field*2
+                val maxIndex = field*2+1
                 val dietaryRestriction = dietaryRestrictionList.find { it.id == restriction.id }
 
                 // Check empty, fill in with 0
@@ -238,12 +240,9 @@ class EditPatientDietaryActivity : BaseActivity() {
                 return }
 
             // Feedback
-            val toast: Toast = Toast.makeText(baseContext, "", Toast.LENGTH_SHORT)
-            toast.setGravity(Gravity.BOTTOM, 0, 0)
             GeneralHelper.makeToast(baseContext, customToastBinding, getString(R.string.patient_edited))
             //customToastLayout.toast_text.text = getString(R.string.patient_edited)
 //            toast.view = customToastLayout
-            toast.show()
 
             updateUserAsyncTask().execute()
         }
@@ -261,7 +260,7 @@ class EditPatientDietaryActivity : BaseActivity() {
         }
 
         override fun doInBackground(vararg p0: Void?): UserLogin? {
-            return authRepository.updateUser(patientData.user)
+            return try { authRepository.updateUser(patientData.user) } catch (e: Exception) { null }
         }
 
         override fun onPostExecute(result: UserLogin?) {
@@ -280,9 +279,11 @@ class EditPatientDietaryActivity : BaseActivity() {
             newDietaryList = arrayListOf()
 
             // Save newDietaryManagementList
-            dietaryRestrictionList.forEachIndexed { i, restriction ->
-                val minIndex = i*2      // 0 2 4 6 8 10
-                val maxIndex = i*2+1    // 1 3 5 7 9 11
+            dietaryRestrictionList.forEach { restriction ->
+                // Match inputs by restriction name, not by API order
+                val field = DietaryFieldHelper.fieldIndex(restriction.description) ?: return@forEach
+                val minIndex = field*2
+                val maxIndex = field*2+1
                 val dietaryRestriction = dietaryRestrictionList.find { it.id == restriction.id }
 
                 // Check empty, fill in with 0
@@ -323,8 +324,11 @@ class EditPatientDietaryActivity : BaseActivity() {
 
                 // Values changed
                 // Check if empty now -> REMOVE
-                if (newDietaryList[i].minimum == 0 && newDietaryList[i].maximum == 0)
-                    deleteDietaryAsyncTask(newDietaryList[i].id!!).execute()
+                if (newDietaryList[i].minimum == 0 && newDietaryList[i].maximum == 0) {
+                    val id = newDietaryList[i].id
+                    if (id != null) deleteDietaryAsyncTask(id).execute()
+                    else checkList.removeAt(0) // Nothing saved to delete
+                }
 
                 // If not added yet (both are 0) -> ADD
                 else if (currentDietaryList[i].minimum == 0 && currentDietaryList[i].maximum == 0)
@@ -356,7 +360,7 @@ class EditPatientDietaryActivity : BaseActivity() {
         }
 
         override fun doInBackground(vararg p0: Void?): DietaryManagement? {
-            return dietaryRepository.deleteDietary(id)
+            return try { dietaryRepository.deleteDietary(id) } catch (e: Exception) { null }
         }
 
         override fun onPostExecute(result: DietaryManagement?) {
@@ -396,7 +400,7 @@ class EditPatientDietaryActivity : BaseActivity() {
         }
 
         override fun doInBackground(vararg p0: Void?): DietaryManagement? {
-            return dietaryRepository.updateDietary(dietaryManagement)
+            return try { dietaryRepository.updateDietary(dietaryManagement) } catch (e: Exception) { null }
         }
 
         override fun onPostExecute(result: DietaryManagement?) {

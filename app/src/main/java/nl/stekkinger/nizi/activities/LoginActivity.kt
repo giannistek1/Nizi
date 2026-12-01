@@ -90,6 +90,18 @@ class LoginActivity : BaseActivity() {
             startActivity(intent)
         }
 
+        binding.activityLoginBtnTogglePassword.setOnClickListener {
+            val et = binding.activityLoginEtPassword
+            val show = et.transformationMethod is android.text.method.PasswordTransformationMethod
+            et.transformationMethod = if (show) null
+                else android.text.method.PasswordTransformationMethod.getInstance()
+            et.setSelection(et.text.length)
+            binding.activityLoginBtnTogglePassword.setImageResource(
+                if (show) R.drawable.ic_visibility_off else R.drawable.ic_visibility)
+            binding.activityLoginBtnTogglePassword.contentDescription =
+                getString(if (show) R.string.hide_password else R.string.show_password)
+        }
+
         binding.activityLoginBtnLogin.setOnClickListener {
             // Give EditTexts so you can change them
             doLogin(binding.activityLoginEtUsername, binding.activityLoginEtPassword)
@@ -146,8 +158,10 @@ class LoginActivity : BaseActivity() {
 
         val loginRequest = LoginRequest(usernameET.text.toString(), passwordET.text.toString())
 
-        if (usernameET.text.toString().lowercase(Locale.ROOT) == "doctor") { loginDoctorMockup(); return }
-        if (usernameET.text.toString().lowercase(Locale.ROOT) == "patient") { loginPatientMockup(); return }
+        if (!nl.stekkinger.nizi.fakeapi.FakeApi.ENABLED) {
+            if (usernameET.text.toString().lowercase(Locale.ROOT) == "doctor") { loginDoctorMockup(); return }
+            if (usernameET.text.toString().lowercase(Locale.ROOT) == "patient") { loginPatientMockup(); return }
+        }
 
         if (loginAsyncTask(loginRequest).status != AsyncTask.Status.RUNNING)
             loginAsyncTask(loginRequest).execute()
@@ -177,11 +191,12 @@ class LoginActivity : BaseActivity() {
         }
 
         override fun doInBackground(vararg p0: Void?): LoginResponse? {
+            GeneralHelper.apiIsDown = false
             return try {
                  authRepository.login(loginRequest)
-            } catch (e: Exception ){
+            } catch (e: Throwable){
                 GeneralHelper.apiIsDown = true
-                print("Server offline!"); print(e.message)
+                android.util.Log.e("LoginActivity", "Login failed", e)
                 return null
             }
         }
@@ -197,7 +212,7 @@ class LoginActivity : BaseActivity() {
             // Since you can't toast in onBackground
             if (GeneralHelper.apiIsDown) { GeneralHelper.showAnimatedToast(customToastBinding, toastAnimation, getString(R.string.api_is_down)); return }
             // Result either gives the (token, user, patient/doctor) OR null
-            if (result == null) { GeneralHelper.showAnimatedToast(customToastBinding, toastAnimation, getString(R.string.credentials_wrong)); return }
+            if (result?.jwt == null || result.user == null) { GeneralHelper.showAnimatedToast(customToastBinding, toastAnimation, getString(R.string.credentials_wrong)); return }
 
             // Feedback
             GeneralHelper.makeToast(baseContext, customToastBinding, getString(R.string.login_success))

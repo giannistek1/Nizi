@@ -26,6 +26,9 @@ object GuidelinesHelper {
 
     fun initializeGuidelines(cont: FragmentActivity?, layout: LinearLayout, dietaryGuidelineList: ArrayList<DietaryGuideline>?)
     {
+        // Fragment may already be detached (e.g. activity recreated after editing a patient)
+        if (cont == null || cont.isFinishing || cont.isDestroyed) return
+
         layout.removeAllViews()
 
         // Description                  // Amount

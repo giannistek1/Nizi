@@ -42,8 +42,8 @@ class ConsumptionViewFragment : NavigationChildFragment() {
 
     override fun onCreateChildView(inflater: LayoutInflater, container: ViewGroup?, savedInstanceState: Bundle?
     ): View? {
-        val view: View = inflater.inflate(R.layout.fragment_food_view, container, false)
-        _binding = FragmentFoodViewBinding.inflate(layoutInflater)
+        _binding = FragmentFoodViewBinding.inflate(inflater, container, false)
+        val view: View = binding.root
 
         setHasOptionsMenu(true)
 
@@ -83,6 +83,7 @@ class ConsumptionViewFragment : NavigationChildFragment() {
                 }
             }
             binding.servingInput.setText(mConsumption.amount.toString(), TextView.BufferType.EDITABLE)
+            updateUI()
         })
 
         lifecycleScope.launchWhenStarted {
@@ -174,7 +175,8 @@ class ConsumptionViewFragment : NavigationChildFragment() {
         }
 
         // updating nutrition values
-        val oldAmount: Float = mConsumption.amount
+        if (!::mConsumption.isInitialized) return
+        val oldAmount: Float = if (mConsumption.amount > 0f) mConsumption.amount else 1f
         val food: FoodMealComponent = mConsumption.food_meal_component
         binding.servingSizeValue.text = "%.2f".format(food.portion_size / oldAmount * amount) + " " + mConsumption.weight_unit.unit
         binding.caloriesValueFoodView.text = "%.2f".format(food.kcal / oldAmount * amount) + " Kcal"

@@ -37,14 +37,15 @@ class FoodViewFragment : NavigationChildFragment() {
     private lateinit var mSaveBtn: ImageButton
     private lateinit var mFavBtn: ImageButton
     private lateinit var mCurrentFragment: String
-    private var mFood: Food = Food(weight_unit = GeneralHelper.getWeightUnitHolder()!!.weightUnits[1])
+    private var mFood: Food = Food(weight_unit = GeneralHelper.getWeightUnitHolder()?.weightUnits?.getOrNull(1)
+        ?: nl.stekkinger.nizi.classes.weight_unit.WeightUnit(2, "gram", "gr"))
     private var mIsLiked = false
     private var mFavoriteSelected = 0
 
      override fun onCreateChildView(inflater: LayoutInflater, container: ViewGroup?, savedInstanceState: Bundle?
     ): View? {
-        val view: View = inflater.inflate(R.layout.fragment_food_view, container, false)
-         _binding = FragmentFoodViewBinding.inflate(layoutInflater)
+         _binding = FragmentFoodViewBinding.inflate(inflater, container, false)
+        val view: View = binding.root
 
         this.setHasOptionsMenu(true)
 
@@ -86,7 +87,8 @@ class FoodViewFragment : NavigationChildFragment() {
 
             // Update the UI
             binding.titleFoodView.text = food.name
-            Picasso.get().load(food.image_url).into(binding.imageFoodView)
+            if (food.image_url.isNotBlank())
+                Picasso.get().load(food.image_url).into(binding.imageFoodView)
             updateUI()
         })
 

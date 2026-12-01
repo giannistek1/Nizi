@@ -42,8 +42,8 @@ class DiaryFragment: BaseFragment() {
 
 
     override fun onCreateView(inflater: LayoutInflater, container: ViewGroup?, savedInstanceState: Bundle?): View? {
-        val view: View = inflater.inflate(R.layout.fragment_diary, container, false)
-        _binding = FragmentDiaryBinding.inflate(layoutInflater)
+        _binding = FragmentDiaryBinding.inflate(inflater, container, false)
+        val view: View = binding.root
 
         requireFragmentManager().popBackStack(null, FragmentManager.POP_BACK_STACK_INCLUSIVE)
 

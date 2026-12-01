@@ -176,20 +176,21 @@ class FoodRepository : Repository() {
         _diaryState.value = DiaryState.Loading
         val newDate: String = date + "T00:00:00.000Z"
 
-        // TODO: Nullpointer exception
+        val patientId = GeneralHelper.getUser().patient?.id
+        if (patientId == null) { _diaryState.value = DiaryState.Empty; return }
 
-//        service.fetchConsumptions(authHeader = authHeader, patientId = GeneralHelper.getUser().patient!!.id, date = newDate).enqueue(object: Callback<ArrayList<ConsumptionResponse>> {
-//            override fun onResponse(call: Call<ArrayList<ConsumptionResponse>>, response: Response<ArrayList<ConsumptionResponse>>) {
-//                if (response.isSuccessful && response.body() != null) {
-//                    _diaryState.value = DiaryState.Success(response.body()!!)
-//                } else {
-//                    _diaryState.value = DiaryState.Empty
-//                }
-//            }
-//            override fun onFailure(call: Call<ArrayList<ConsumptionResponse>>, t: Throwable) {
-//                _diaryState.value = DiaryState.Error(t.message!!)
-//            }
-//        })
+        service.fetchConsumptions(authHeader = authHeader, patientId = patientId, date = newDate).enqueue(object: Callback<ArrayList<ConsumptionResponse>> {
+            override fun onResponse(call: Call<ArrayList<ConsumptionResponse>>, response: Response<ArrayList<ConsumptionResponse>>) {
+                if (response.isSuccessful && response.body() != null) {
+                    _diaryState.value = DiaryState.Success(response.body()!!)
+                } else {
+                    _diaryState.value = DiaryState.Empty
+                }
+            }
+            override fun onFailure(call: Call<ArrayList<ConsumptionResponse>>, t: Throwable) {
+                _diaryState.value = DiaryState.Error(t.message ?: "Error")
+            }
+        })
     }
 
     // Get consumptions for a patient within a date period

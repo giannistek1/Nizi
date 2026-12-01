@@ -99,12 +99,11 @@ class DoctorMainActivity : BaseActivity(), AdapterView.OnItemSelectedListener  {
         if (!GeneralHelper.hasInternetConnection(this, customToastBinding, toastAnimation)) return
 
         // Get patients
-//        if (GeneralHelper.isAdmin()) {
-//            getPatientsForDoctorMockup(); return
-//        }
-        getPatientsForDoctorMockup();
+        if (GeneralHelper.isAdmin()) {
+            getPatientsForDoctorMockup(); return
+        }
 
-        //getPatientsForDoctorAsyncTask().execute()
+        getPatientsForDoctorAsyncTask().execute()
     }
 
     //region Toolbar

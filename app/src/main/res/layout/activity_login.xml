@@ -154,7 +154,8 @@
                             android:autofillHints="@string/password"
                             tools:targetApi="o"
                             android:maxLength="128"
-                            android:layout_width="match_parent"
+                            android:layout_width="0dp"
+                            android:layout_weight="1"
                             android:layout_height="wrap_content"
                             android:paddingStart="@dimen/marginSmall"
                             android:paddingEnd="0dp"
@@ -162,6 +163,19 @@
                             android:paddingBottom="@dimen/marginSmaller"
                             android:inputType="textPassword"
                             android:background="@null"/>
+
+                        <ImageButton
+                            android:id="@+id/activity_login_btn_toggle_password"
+                            android:layout_width="@dimen/loginIconSize"
+                            android:layout_height="@dimen/loginIconSize"
+                            android:layout_gravity="center_vertical"
+                            android:layout_marginEnd="@dimen/marginVerySmall"
+                            android:background="?attr/selectableItemBackgroundBorderless"
+                            android:scaleType="fitCenter"
+                            android:padding="2dp"
+                            android:contentDescription="@string/show_password"
+                            android:src="@drawable/ic_visibility"
+                            app:tint="@color/colorPrimary" />
                     </LinearLayout>
 
                     <TextView

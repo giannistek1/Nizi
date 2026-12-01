@@ -104,6 +104,11 @@ object GeneralHelper {
 
     fun showAnimatedToast(toastView: CustomToastBinding, toastAnimation: Animation, message: String)
     {
+        // Custom toast view isn't attached to any layout, so show a normal toast instead
+        if (toastView.root.parent == null) {
+            Toast.makeText(NiziApplication.instance, message, Toast.LENGTH_SHORT).show()
+            return
+        }
         toastView.toastText.text = message // Could also be context.getString(id) but its easier to give a string instead of context and id, because you can test that quicker
         toastView.root.visibility = View.VISIBLE
         toastView.root.startAnimation(toastAnimation)
@@ -112,6 +117,9 @@ object GeneralHelper {
     @SuppressLint("NewApi")
     fun hasInternetConnection(context: Context, toastView: CustomToastBinding, toastAnimation: Animation) : Boolean
     {
+        // The fake API runs locally, no connection needed
+        if (nl.stekkinger.nizi.fakeapi.FakeApi.ENABLED) return true
+
         val connectivityManager = context.getSystemService(Context.CONNECTIVITY_SERVICE) as ConnectivityManager
 
         if (connectivityManager != null) {

@@ -51,8 +51,8 @@ class ConversationFragment(private val user: UserLogin, private val doctor: Doct
 
         // Todo: Setup as interface so there is no dependency injection, just call getConversations and replace the class at start if Admin
         // Get feedback
-//        if (GeneralHelper.isAdmin()) { getConversationsMockup(); return view }
-        getConversationsMockup()
+        if (GeneralHelper.isAdmin()) getConversationsMockup()
+        else getConversationsAsyncTask().execute()
 
         // Check internet connection
 //        if (!GeneralHelper.hasInternetConnection(requireContext(), toastView, toastAnimation)) return view
@@ -79,11 +79,12 @@ class ConversationFragment(private val user: UserLogin, private val doctor: Doct
             }
         }
 
-        override fun onPostExecute(result: ArrayList<Feedback>) {
+        override fun onPostExecute(result: ArrayList<Feedback>?) {
             super.onPostExecute(result)
 
             // Loader
             loader.visibility = View.GONE
+            if (result == null) return
 
             // Guards
 //            if (GeneralHelper.apiIsDown) { GeneralHelper.showAnimatedToast(toastView, toastAnimation, getString(R.string.api_is_down)); return }
