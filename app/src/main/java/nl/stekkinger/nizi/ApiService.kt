@@ -214,7 +214,7 @@ interface ApiService {
     fun createMealFood(
         @Header("Authorization") authHeader : String,
         @Body body: MealFood
-    ) : Call<Unit>
+    ) : Call<okhttp3.ResponseBody>
 
     @GET("meals")
     fun getMeals(
@@ -252,7 +252,7 @@ interface ApiService {
     fun deleteMealFoods(
         @Header("Authorization") authHeader : String,
         @Query("meal") id: Int
-    ) : Call<Unit>
+    ) : Call<okhttp3.ResponseBody>
 
     //endregion
 

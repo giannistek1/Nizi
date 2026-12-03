@@ -35,8 +35,8 @@ class CreateMealFoodFragment: NavigationChildFragment() {
     private lateinit var mealProductAdapter: MealProductAdapter
 
     override fun onCreateChildView(inflater: LayoutInflater, container: ViewGroup?, savedInstanceState: Bundle?): View? {
-        val view: View = inflater.inflate(R.layout.fragment_create_meal_food, container, false)
-        _binding = FragmentCreateMealFoodBinding.inflate(layoutInflater)
+        _binding = FragmentCreateMealFoodBinding.inflate(inflater, container, false)
+        val view: View = binding.root
 
         setHasOptionsMenu(true)
 
@@ -86,6 +86,11 @@ class CreateMealFoodFragment: NavigationChildFragment() {
             model.setFoodSearch("")
         }
 
+        return binding.root
+    }
+
+    override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
+        super.onViewCreated(view, savedInstanceState)
         // stateflows/observers
         // get the results of food search
         model.getFoodSearch().observe(viewLifecycleOwner, Observer { foodList ->
@@ -95,7 +100,7 @@ class CreateMealFoodFragment: NavigationChildFragment() {
         })
 
         // when a barcode scan returns a product
-        lifecycleScope.launchWhenStarted {
+        viewLifecycleOwner.lifecycleScope.launchWhenStarted {
             model.foodByBarcodeState.collect {
                 when(it) {
                     is FoodRepository.FoodState.Success -> {
@@ -109,21 +114,13 @@ class CreateMealFoodFragment: NavigationChildFragment() {
 
         // click listeners
         binding.saveBtn.setOnClickListener {
-
-        // Remove last fragment from backstack
             requireFragmentManager().popBackStack()
-
-            requireFragmentManager().beginTransaction().replace(
-                R.id.activity_main_fragment_container,
-                CreateMealFragment()
-            ).commit()
         }
 
         binding.zxingBarcodeScanner.setOnClickListener {
             zxing_barcode_scanner(view)
         }
 
-        return binding.root
     }
 
     private val itemTouchHelperCallback: ItemTouchHelper.SimpleCallback =
@@ -148,10 +145,6 @@ class CreateMealFoodFragment: NavigationChildFragment() {
         return when (item.itemId) {
             android.R.id.home -> {
                 requireFragmentManager().popBackStack()
-                requireActivity().supportFragmentManager.beginTransaction().replace(
-                    R.id.activity_main_fragment_container,
-                    CreateMealFragment()
-                ).commit()
                 true
             }
             else -> super.onOptionsItemSelected(item)

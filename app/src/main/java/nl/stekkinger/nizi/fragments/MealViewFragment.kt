@@ -1,6 +1,9 @@
 package nl.stekkinger.nizi.fragments
 
 import android.os.Bundle
+import android.graphics.BitmapFactory
+import android.util.Base64
+import android.webkit.URLUtil
 import android.text.Editable
 import android.text.TextWatcher
 import android.view.KeyEvent
@@ -10,8 +13,10 @@ import android.view.View
 import android.view.View.GONE
 import android.view.ViewGroup
 import android.widget.ImageButton
+import android.widget.Toast
 import androidx.lifecycle.ViewModelProviders
 import androidx.lifecycle.lifecycleScope
+import com.squareup.picasso.Picasso
 import androidx.recyclerview.widget.LinearLayoutManager
 import androidx.recyclerview.widget.RecyclerView
 import com.google.android.material.textfield.TextInputEditText
@@ -36,7 +41,7 @@ class MealViewFragment : NavigationChildFragment() {
     private lateinit var mSaveBtn: ImageButton
     private lateinit var mealProductAdapter: MealProductAdapter
     private var mEdit = true // edit or delete
-    private val amounts: ArrayList<Float> = arrayListOf()
+    private val amounts: MutableMap<Int, Float> = mutableMapOf()
 
     override fun onCreateChildView(inflater: LayoutInflater, container: ViewGroup?, savedInstanceState: Bundle?
     ): View? {
@@ -61,29 +66,19 @@ class MealViewFragment : NavigationChildFragment() {
         mealProductRV.adapter = mealProductAdapter
 
         // stateflows/observers
-//        model.selectedMeal.observe(this, Observer<Meal> { meal ->
-//            // store food product
-//            mMeal = meal
-//            // collects mealproducts belonging to meal
-//            model.getMeal(meal!!.id)
-//
-//            // Update the UI
-//            binding.titleFoodView.text = meal.food_meal_component.name
-//            val image = meal.food_meal_component.image_url
-//            if (URLUtil.isValidUrl(image)) {
-//                Picasso.get().load(image).into(binding.imageFoodView)
-//            }
-//            else if(image != null && image !="") { // bitmap img
-//                val decodedString: ByteArray =
-//                    Base64.decode(image, Base64.DEFAULT)
-//                val decodedByte: Bitmap? =
-//                    BitmapFactory.decodeByteArray(decodedString, 0, decodedString.size)
-//                if (decodedByte != null) {
-//                    binding.imageFoodView.setImageBitmap(decodedByte)
-//                }
-//            }
-//            updateUI()
-//        })
+        mMeal = requireNotNull(model.selectedMeal.value)
+        binding.titleFoodView.text = mMeal.food_meal_component.name
+        val image = mMeal.food_meal_component.image_url
+        if (URLUtil.isValidUrl(image)) {
+            Picasso.get().load(image).into(binding.imageFoodView)
+        } else if (image.isNotBlank()) {
+            val decoded = Base64.decode(image, Base64.DEFAULT)
+            BitmapFactory.decodeByteArray(decoded, 0, decoded.size)?.let {
+                binding.imageFoodView.setImageBitmap(it)
+            }
+        }
+        model.getMeal(mMeal.id)
+        binding.editFoodView.isEnabled = false
 
         // meal data
         lifecycleScope.launchWhenStarted {
@@ -91,15 +86,19 @@ class MealViewFragment : NavigationChildFragment() {
                 when(it) {
                     is FoodRepository.MealState.Success -> {
                         // get meal products
+                        amounts.clear()
+                        it.data.meal_foods?.forEach { food -> amounts[food.food] = food.amount }
                         model.getFoods(it.data)
-                        // store amounts (API doesnt retrieve amount from products)
-                        if (it.data.meal_foods != null) {
-                            for (food in it.data.meal_foods) {
-                                amounts.add(food.amount)
-                            }
+                        if (it.data.meal_foods.isNullOrEmpty()) {
+                            binding.editFoodView.isEnabled = true
                         }
                         model.emptyMealState()
-                    } else -> {}
+                    }
+                    is FoodRepository.MealState.Error -> {
+                        Toast.makeText(requireContext(), R.string.meal_load_error, Toast.LENGTH_LONG).show()
+                        model.emptyMealState()
+                    }
+                    else -> {}
                 }
             }
         }
@@ -110,15 +109,19 @@ class MealViewFragment : NavigationChildFragment() {
                 when(it) {
                     is FoodRepository.FoodsState.Success -> {
                         // update amounts
-                        for (i in 1..amounts.count()) {
-                            it.data[i-1].amount = amounts[i-1]
-                        }
+                        it.data.forEach { food -> food.amount = amounts[food.id] ?: food.amount }
                         // fill the model, keeping track of food products
                         model.setMealProducts(it.data)
                         // fill the adapter
                         mealProductAdapter.setMealProductList(it.data)
+                        binding.editFoodView.isEnabled = true
                         model.emptyFoodsState()
-                    } else -> {}
+                    }
+                    is FoodRepository.FoodsState.Error -> {
+                        Toast.makeText(requireContext(), R.string.meal_load_error, Toast.LENGTH_LONG).show()
+                        model.emptyFoodsState()
+                    }
+                    else -> {}
                 }
             }
         }
@@ -185,6 +188,11 @@ class MealViewFragment : NavigationChildFragment() {
         }
 
         binding.editFoodView.setOnClickListener {
+            model.setIsMealEdit(true)
+            model.setMealId(mMeal.id)
+            model.setMealComponentId(mMeal.food_meal_component.id)
+            model.setMealName(mMeal.food_meal_component.name)
+            model.setMealPhoto(mMeal.food_meal_component.image_url)
             requireActivity().supportFragmentManager.beginTransaction().replace(
                 R.id.activity_main_fragment_container,
                 CreateMealFragment()

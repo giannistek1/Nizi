@@ -14,13 +14,16 @@ import android.view.View
 import android.view.ViewGroup
 import android.widget.EditText
 import android.widget.Toast
+import android.webkit.URLUtil
 import androidx.fragment.app.Fragment
+import androidx.appcompat.app.AlertDialog
 import androidx.lifecycle.Observer
 import androidx.lifecycle.ViewModelProviders
 import androidx.lifecycle.lifecycleScope
 import androidx.recyclerview.widget.LinearLayoutManager
 import androidx.recyclerview.widget.RecyclerView
 import com.google.android.material.textfield.TextInputLayout
+import com.squareup.picasso.Picasso
 import kotlinx.coroutines.flow.collect
 import nl.stekkinger.nizi.R
 import nl.stekkinger.nizi.adapters.MealProductAdapter
@@ -44,11 +47,12 @@ class CreateMealFragment: NavigationChildFragment() {
     private var mMealId: Int? = null
     private var mMealName: String = ""
     private var mPhoto: String = ""
+    private var importingDiary = false
     val CAMERA_REQUEST_CODE = 0
 
     override fun onCreateChildView(inflater: LayoutInflater, container: ViewGroup?, savedInstanceState: Bundle?): View? {
-        val view: View = inflater.inflate(R.layout.fragment_create_meal, container, false)
-        _binding = FragmentCreateMealBinding.inflate(layoutInflater)
+        _binding = FragmentCreateMealBinding.inflate(inflater, container, false)
+        val view: View = binding.root
 
         setHasOptionsMenu(true)
 
@@ -61,8 +65,11 @@ class CreateMealFragment: NavigationChildFragment() {
         // update UI with current data
         mInputMealName = view.findViewById(R.id.input_meal_name)
         mInputMealName.setText(model.getMealName())
-        if (model.getMealPhoto() != null) {
-            val decodedString: ByteArray = Base64.decode(model.getMealPhoto(), Base64.DEFAULT)
+        val photo = model.getMealPhoto()
+        if (!photo.isNullOrBlank() && URLUtil.isValidUrl(photo)) {
+            Picasso.get().load(photo).into(binding.imageFoodView)
+        } else if (!photo.isNullOrBlank()) {
+            val decodedString: ByteArray = Base64.decode(photo, Base64.DEFAULT)
             val decodedByte: Bitmap? = BitmapFactory.decodeByteArray(decodedString, 0, decodedString.size)
             if(decodedByte != null) {
                 binding.imageFoodView.setImageBitmap(decodedByte)
@@ -86,34 +93,29 @@ class CreateMealFragment: NavigationChildFragment() {
         // fill the adapter
         mealProductAdapter.setMealProductList(model.getMealProducts())
 
+        return binding.root
+    }
+
+    override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
+        super.onViewCreated(view, savedInstanceState)
         // stateflows/observers
         // triggered when a meal is saved
-        lifecycleScope.launchWhenStarted {
+        viewLifecycleOwner.lifecycleScope.launchWhenStarted {
             model.mealState.collect {
                 when(it) {
                     is FoodRepository.MealState.Success -> {
-
-                        if (model.getIsMealEdit()) {
-                            model.deleteMealFoods(it.data.id)
-                            model.createMealFoods(it.data.id)
-                        } else {
-                            model.createMealFoods(it.data.id)
-                        }
+                        val replaceFoods = model.getIsMealEdit()
+                        model.setMealId(it.data.id)
+                        model.setMealComponentId(it.data.food_meal_component.id)
+                        model.setIsMealEdit(true)
                         model.emptyMealState()
-
-                        binding.fragmentCreateMealLoader.visibility = View.GONE
-
-                        requireFragmentManager()
-                            .beginTransaction()
-                            .replace(
-                                R.id.activity_main_fragment_container,
-                                AddMealFragment()
-                            )
-                            .commit()
+                        model.saveMealFoods(it.data.id, replaceFoods)
                     }
                     is FoodRepository.MealState.Error -> {
-                        // Todo: add toast for failure
                         binding.fragmentCreateMealLoader.visibility = View.GONE
+                        binding.createMealSaveBtn.isEnabled = true
+                        Toast.makeText(requireContext(), R.string.meal_save_error, Toast.LENGTH_LONG).show()
+                        model.emptyMealState()
                     }
                     is FoodRepository.MealState.Loading -> {
                         binding.fragmentCreateMealLoader.visibility = View.VISIBLE
@@ -125,33 +127,71 @@ class CreateMealFragment: NavigationChildFragment() {
             }
         }
 
-        // Triggered if new mealfoods are collected (when editing a meal)
-        lifecycleScope.launchWhenStarted {
-            model.foodsState.collect {
-                when(it) {
-                    is FoodRepository.FoodsState.Success -> {
-                        if (it.data.count() > 0 ) {
-                            binding.createMealEmptyListText.visibility = View.GONE
-                        }
-                        mealProductAdapter.setMealProductList(it.data)
-                        model.setMealProducts(it.data)
+        viewLifecycleOwner.lifecycleScope.launchWhenStarted {
+            model.mealFoodState.collect {
+                when (it) {
+                    is FoodRepository.State.Success -> {
+                        model.emptyMealFoodState()
+                        model.resetMealValues()
+                        model.emptyMealProducts()
+                        requireFragmentManager().beginTransaction()
+                            .replace(R.id.activity_main_fragment_container, AddMealFragment())
+                            .commit()
+                    }
+                    is FoodRepository.State.Error -> {
                         binding.fragmentCreateMealLoader.visibility = View.GONE
-                        model.emptyFoodsState()
+                        binding.createMealSaveBtn.isEnabled = true
+                        Toast.makeText(requireContext(), R.string.meal_save_error, Toast.LENGTH_LONG).show()
+                        model.emptyMealFoodState()
                     }
-                    is FoodRepository.FoodsState.Error -> {
-                        // TODO: add Error msg toast
-                        binding.fragmentCreateMealLoader.visibility = View.GONE
-                    }
-                    is FoodRepository.FoodsState.Loading -> {
-                        binding.fragmentCreateMealLoader.visibility = View.VISIBLE
-                    }
-                    else -> {
-                        binding.fragmentCreateMealLoader.visibility = View.GONE
-                    }
+                    is FoodRepository.State.Loading -> binding.fragmentCreateMealLoader.visibility = View.VISIBLE
+                    else -> {}
                 }
             }
         }
 
+        viewLifecycleOwner.lifecycleScope.launchWhenStarted {
+            model.diaryState.collect { state ->
+                if (importingDiary) {
+                    when (state) {
+                        is FoodRepository.DiaryState.Success -> {
+                            importingDiary = false
+                            binding.fragmentCreateMealLoader.visibility = View.GONE
+                            val foods = state.data.filter {
+                                it.food_meal_component.foodId > 0 && it.amount > 0
+                            }
+                            if (foods.isEmpty()) {
+                                Toast.makeText(requireContext(), R.string.diary_import_empty, Toast.LENGTH_LONG).show()
+                            } else {
+                                val selected = BooleanArray(foods.size)
+                                val labels = foods.map {
+                                    "${it.meal_time}: ${it.food_meal_component.name} (${it.amount}x)"
+                                }.toTypedArray()
+                                AlertDialog.Builder(requireContext())
+                                    .setTitle(R.string.import_food_diary)
+                                    .setMultiChoiceItems(labels, selected) { _, index, checked -> selected[index] = checked }
+                                    .setPositiveButton(R.string.add) { _, _ ->
+                                        foods.forEachIndexed { index, consumption ->
+                                            if (selected[index]) model.importMealProduct(consumption)
+                                        }
+                                        binding.createMealEmptyListText.visibility =
+                                            if (model.getMealProducts().isEmpty()) View.VISIBLE else View.GONE
+                                        updateUI(view)
+                                    }
+                                    .setNegativeButton(android.R.string.cancel, null)
+                                    .show()
+                            }
+                        }
+                        is FoodRepository.DiaryState.Error, is FoodRepository.DiaryState.Empty -> {
+                            importingDiary = false
+                            binding.fragmentCreateMealLoader.visibility = View.GONE
+                            Toast.makeText(requireContext(), R.string.diary_import_error, Toast.LENGTH_LONG).show()
+                        }
+                        is FoodRepository.DiaryState.Loading -> binding.fragmentCreateMealLoader.visibility = View.VISIBLE
+                    }
+                }
+            }
+        }
         // Update UI with incoming data
 //        model.selectedMeal.observe(this, Observer<Meal> { meal ->
 //            if (meal != null) {
@@ -199,11 +239,15 @@ class CreateMealFragment: NavigationChildFragment() {
             ).addToBackStack(null).commit()
         }
 
+        binding.fragmentCreateMealImport.setOnClickListener {
+            importingDiary = true
+            model.getConsumptions(model.getSelectedDate())
+        }
+
         binding.createMealSaveBtn.setOnClickListener {
             saveMeal()
         }
 
-        return binding.root
     }
 
     private fun updateUI(view: View) {
@@ -229,8 +273,8 @@ class CreateMealFragment: NavigationChildFragment() {
         binding.fiberValueMealView.text = "%.2f".format(totalFiber) + " g"
         binding.proteinValueMealView.text = "%.2f".format(totalProtein) + " g"
         binding.waterValueMealView.text = "%.2f".format(totalWater) + "ml"
-        binding.sodiumValueMealView.text = "%.2f".format(totalSodium) + " mg"
-        binding.proteinValueMealView.text = "%.2f".format(totalPotassium) + " mg"
+        binding.sodiumValueMealView.text = "%.2f".format(totalSodium * 1000) + " mg"
+        binding.potassiumValueMealView.text = "%.2f".format(totalPotassium * 1000) + " mg"
     }
 
     private fun saveMeal(){
@@ -238,6 +282,12 @@ class CreateMealFragment: NavigationChildFragment() {
             // validate failed
             return
         } else { // validate success
+            val weightUnit = GeneralHelper.getMealWeightUnit()
+            val patient = GeneralHelper.getUser().patient
+            if (weightUnit == null || patient == null) {
+                Toast.makeText(requireContext(), R.string.meal_save_error, Toast.LENGTH_LONG).show()
+                return
+            }
             // prep photo
             var photoString:String = ""
             var savedPhoto: String? = model.getMealPhoto()
@@ -279,20 +329,21 @@ class CreateMealFragment: NavigationChildFragment() {
                 foodId = 0
             )
 
+            binding.createMealSaveBtn.isEnabled = false
             if (model.getIsMealEdit()) {
                 val meal = Meal(
                     id = model.getMealId(),
                     food_meal_component = foodMealComponent,
-                    patient = GeneralHelper.getUser().patient!!,
-                    weight_unit = GeneralHelper.getWeightUnitHolder()!!.weightUnits[7]
+                    patient = patient,
+                    weight_unit = weightUnit
                 )
                 model.updateMeal(meal)
             } else {
                 val meal = Meal(
                     name = mMealName,
                     food_meal_component = foodMealComponent,
-                    patient = GeneralHelper.getUser().patient!!,
-                    weight_unit = GeneralHelper.getWeightUnitHolder()!!.weightUnits[7]
+                    patient = patient,
+                    weight_unit = weightUnit
                 )
                 model.createMeal(meal)
             }

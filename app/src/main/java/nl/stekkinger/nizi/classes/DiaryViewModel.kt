@@ -13,6 +13,7 @@ import nl.stekkinger.nizi.classes.diary.FoodMealComponent
 import nl.stekkinger.nizi.classes.diary.Meal
 import nl.stekkinger.nizi.classes.diary.MealFood
 import nl.stekkinger.nizi.classes.diary.MyFood
+import nl.stekkinger.nizi.classes.diary.toMealProduct
 import nl.stekkinger.nizi.classes.helper_classes.GeneralHelper
 import nl.stekkinger.nizi.classes.weight_unit.WeightUnit
 import nl.stekkinger.nizi.fragments.FoodViewFragment
@@ -39,11 +40,13 @@ class DiaryViewModel(
     val foodsState = mRepository.foodsState
     val foodByBarcodeState = mRepository.foodByBarcodeState
     val mealState = mRepository.mealState
+    val mealFoodState = mRepository.mealFoodState
     val deleteMealState = mRepository.deleteMealState
 
     // functions to reset states (only needed for some if the fragment redirects on success)
     fun emptyState() { mRepository.emptyState() }
     fun emptyMealState() { mRepository.emptyMealState() }
+    fun emptyMealFoodState() { mRepository.emptyMealFoodState() }
     fun emptyFoodsState() { mRepository.emptyFoodsState() }
     fun emptyFoodBarcodeState() { mRepository.emptyFoodBarcodeState() }
     fun emptyToggleFavoriteState() { mRepository.emptyToggleFavoriteState() }
@@ -250,9 +253,18 @@ class DiaryViewModel(
 
     // meal product list functions (keeps the list intact when swapping various meal fragments)
     fun addMealProduct(food: Food, amount: Float = 1f) {
-        food.amount = amount
-        mealProducts.add(food)
+        val existing = mealProducts.find { it.id == food.id }
+        if (existing != null) {
+            existing.amount += amount
+        } else {
+            mealProducts.add(food.copy(amount = amount))
+        }
         adapter.setMealProductList(mealProducts)
+    }
+
+    fun importMealProduct(consumption: ConsumptionResponse) {
+        val food = consumption.toMealProduct()
+        addMealProduct(food, food.amount)
     }
 
     fun editMealProduct(amount: Float) {
@@ -279,21 +291,9 @@ class DiaryViewModel(
     fun createMeal(meal: Meal) { mRepository.createMeal(meal) }
     fun deleteMeal(id: Int){ mRepository.deleteMeal(id) }
 
-    // Meal food functions
-    fun createMealFoods(mealId: Int) {
-        // dont create duplicates
-        val ids: ArrayList<Int> = arrayListOf()
-        for (food: Food in mealProducts) {
-            if (!ids.contains(food.id)) {
-                ids.add(food.id)
-                val mealFood = MealFood(
-                    food = food.id,
-                    amount = food.amount,
-                    meal = mealId
-                )
-                mRepository.createMealFood(mealFood)
-            }
-        }
+    fun saveMealFoods(mealId: Int, replace: Boolean) {
+        val foods = mealProducts.map { MealFood(food = it.id, amount = it.amount, meal = mealId) }
+        mRepository.saveMealFoods(mealId, foods, replace)
     }
 
     // Adding a meal item as consumption
@@ -320,7 +320,7 @@ class DiaryViewModel(
             date = date+"T00:00:00.000Z",
             meal_time = mMealTime,
             patient = GeneralHelper.getUser().patient!!.id,
-            weight_unit = GeneralHelper.getWeightUnitHolder()!!.weightUnits[7],
+            weight_unit = requireNotNull(meal.weight_unit),
             food_meal_component = foodItem
         )
          mRepository.addConsumption(consumption)
@@ -331,15 +331,13 @@ class DiaryViewModel(
         mealProducts.clear()
         // get the food items
         val foodIds: ArrayList<Int> = arrayListOf()
-        if (meal.meal_foods!!.count() > 0) {
-            for (mealFood: MealFood in meal.meal_foods) {
+        meal.meal_foods?.let { mealFoods ->
+            for (mealFood: MealFood in mealFoods) {
                 foodIds.add(mealFood.food)
             }
-            mRepository.getFoods(foodIds)
         }
+        if (foodIds.isNotEmpty()) mRepository.getFoods(foodIds)
     }
 
     fun updateMeal(meal: Meal) { mRepository.updateMeal(meal, mealId) }
-    fun deleteMealFoods(mealId: Int) { mRepository.deleteMealFoods(mealId) }
-
 }

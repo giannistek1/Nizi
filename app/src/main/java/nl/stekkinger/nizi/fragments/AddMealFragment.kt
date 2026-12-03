@@ -33,8 +33,8 @@ class AddMealFragment: NavigationChildFragment() {
     private lateinit var aantal: TextView
 
     override fun onCreateChildView(inflater: LayoutInflater, container: ViewGroup?, savedInstanceState: Bundle?): View? {
-        val view: View = inflater.inflate(R.layout.fragment_meals, container, false)
-        _binding = FragmentMealsBinding.inflate(layoutInflater)
+        _binding = FragmentMealsBinding.inflate(inflater, container, false)
+        val view: View = binding.root
 
         setHasOptionsMenu(true)
         aantal = binding.fragmentMealsTxtAmount
@@ -59,7 +59,7 @@ class AddMealFragment: NavigationChildFragment() {
         adapter = MealAdapter(model, context = requireContext())
         recyclerView.adapter = adapter
 
-//        getMealsAsyncTask().execute()
+        getMealsAsyncTask().execute()
 
         val searchView = view.findViewById(R.id.search_meal) as SearchView
         val searchManager: SearchManager = requireActivity().getSystemService(Context.SEARCH_SERVICE) as SearchManager
@@ -88,7 +88,8 @@ class AddMealFragment: NavigationChildFragment() {
         // click isteners
         binding.createMeal.setOnClickListener {
             model.emptySelectedMeal()
-            model.setIsMealEdit(false)
+            model.resetMealValues()
+            model.emptyMealProducts()
 
             requireFragmentManager().beginTransaction().replace(
                 R.id.activity_main_fragment_container,

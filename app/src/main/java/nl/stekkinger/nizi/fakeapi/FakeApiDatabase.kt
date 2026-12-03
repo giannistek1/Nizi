@@ -32,6 +32,16 @@ class FakeApiDatabase(context: Context) : SQLiteOpenHelper(context, DB_NAME, nul
     override fun onOpen(db: SQLiteDatabase) {
         super.onOpen(db)
         if (!db.isReadOnly) {
+            val serving = JsonObject().apply {
+                addProperty("id", 8)
+                addProperty("unit", "portie")
+                addProperty("short", "portie")
+            }
+            db.insertWithOnConflict(TABLE, null, ContentValues().apply {
+                put("collection", "weight-units")
+                put("id", 8)
+                put("json", serving.toString())
+            }, SQLiteDatabase.CONFLICT_IGNORE)
             removeBrokenPatients(db)
             syncSeededFoods(db)
         }

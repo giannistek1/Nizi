@@ -15,6 +15,8 @@ import nl.stekkinger.nizi.R
 import nl.stekkinger.nizi.classes.login.Role
 import nl.stekkinger.nizi.classes.login.UserLogin
 import nl.stekkinger.nizi.classes.weight_unit.WeightUnitHolder
+import nl.stekkinger.nizi.classes.weight_unit.WeightUnit
+import nl.stekkinger.nizi.fakeapi.FakeApi
 import nl.stekkinger.nizi.databinding.CustomToastBinding
 import java.text.SimpleDateFormat
 import java.util.Locale
@@ -67,6 +69,14 @@ object GeneralHelper {
         } else {
             return null
         }
+
+    }
+
+    fun getMealWeightUnit(): WeightUnit? {
+        val units = getWeightUnitHolder()?.weightUnits
+        return units?.firstOrNull { it.unit.equals("portie", ignoreCase = true) }
+            ?: units?.getOrNull(7)
+            ?: if (FakeApi.ENABLED) WeightUnit(8, "portie", "portie") else null
     }
 
     fun getDoctorId() : Int

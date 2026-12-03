@@ -16,6 +16,7 @@ import nl.stekkinger.nizi.classes.helper_classes.GeneralHelper
 import retrofit2.Call
 import retrofit2.Callback
 import retrofit2.Response
+import okhttp3.ResponseBody
 
 class FoodRepository : Repository() {
 
@@ -91,6 +92,7 @@ class FoodRepository : Repository() {
     fun emptyFoodBarcodeState() { _foodByBarcodeState.value = FoodState.Empty }
     fun emptyToggleFavoriteState() { _toggleFavoriteState.value = State.Empty }
     fun emptyMealState() { _mealState.value = MealState.Empty }
+    fun emptyMealFoodState() { _mealFoodState.value = State.Empty }
     fun emptyDeleteMealState() { _deleteMealState.value = State.Empty }
 
 
@@ -339,11 +341,11 @@ class FoodRepository : Repository() {
                 if (response.isSuccessful && response.body() != null) {
                     _mealState.value = MealState.Success(response.body()!!)
                 } else {
-                    _mealState.value = MealState.Empty
+                    _mealState.value = MealState.Error("HTTP ${response.code()}")
                 }
             }
             override fun onFailure(call: Call<Meal>, t: Throwable) {
-                _mealState.value = MealState.Error(t.message!!)
+                _mealState.value = MealState.Error(t.message ?: "Error")
             }
         })
     }
@@ -355,11 +357,11 @@ class FoodRepository : Repository() {
                 if (response.isSuccessful && response.body() != null) {
                     _mealState.value = MealState.Success(response.body()!!)
                 } else {
-                    _mealState.value = MealState.Empty
+                    _mealState.value = MealState.Error("HTTP ${response.code()}")
                 }
             }
             override fun onFailure(call: Call<Meal>, t: Throwable) {
-                _mealState.value = MealState.Error(t.message!!)
+                _mealState.value = MealState.Error(t.message ?: "Error")
             }
         })
     }
@@ -371,13 +373,49 @@ class FoodRepository : Repository() {
                 if (response.isSuccessful && response.body() != null) {
                     _mealState.value = MealState.Success(response.body()!!)
                 } else {
-                    _mealState.value = MealState.Empty
+                    _mealState.value = MealState.Error("HTTP ${response.code()}")
                 }
             }
             override fun onFailure(call: Call<Meal>, t: Throwable) {
-                _mealState.value = MealState.Error(t.message!!)
+                _mealState.value = MealState.Error(t.message ?: "Error")
             }
         })
+    }
+
+    fun saveMealFoods(mealId: Int, foods: List<MealFood>, replace: Boolean) {
+        _mealFoodState.value = State.Loading
+
+        fun createNext(index: Int) {
+            if (index == foods.size) {
+                _mealFoodState.value = State.Success
+                return
+            }
+            service.createMealFood(authHeader = authHeader, body = foods[index]).enqueue(object : Callback<ResponseBody> {
+                override fun onResponse(call: Call<ResponseBody>, response: Response<ResponseBody>) {
+                    response.body()?.close()
+                    if (response.isSuccessful) createNext(index + 1)
+                    else _mealFoodState.value = State.Error("HTTP ${response.code()}")
+                }
+                override fun onFailure(call: Call<ResponseBody>, t: Throwable) {
+                    _mealFoodState.value = State.Error(t.message ?: "Error")
+                }
+            })
+        }
+
+        if (replace) {
+            service.deleteMealFoods(authHeader = authHeader, id = mealId).enqueue(object : Callback<ResponseBody> {
+                override fun onResponse(call: Call<ResponseBody>, response: Response<ResponseBody>) {
+                    response.body()?.close()
+                    if (response.isSuccessful) createNext(0)
+                    else _mealFoodState.value = State.Error("HTTP ${response.code()}")
+                }
+                override fun onFailure(call: Call<ResponseBody>, t: Throwable) {
+                    _mealFoodState.value = State.Error(t.message ?: "Error")
+                }
+            })
+        } else {
+            createNext(0)
+        }
     }
 
     fun deleteMeal(id: Int) {
@@ -427,44 +465,13 @@ class FoodRepository : Repository() {
                     }
                     _foodsState.value = FoodsState.Success(foodList)
                 } else {
-                    _foodsState.value = FoodsState.Empty
+                    _foodsState.value = FoodsState.Error("HTTP ${response.code()}")
                 }
             }
             override fun onFailure(call: Call<ArrayList<FoodResponse>>, t: Throwable) {
-                _foodsState.value = FoodsState.Error(t.message!!)
+                _foodsState.value = FoodsState.Error(t.message ?: "Error")
             }
         })
     }
 
-    fun createMealFood(mealFood: MealFood) {
-        _mealFoodState.value = State.Loading
-        service.createMealFood(authHeader = authHeader, body = mealFood).enqueue(object : Callback<Unit> {
-            override fun onResponse(call: Call<Unit>, response: Response<Unit>) {
-                if (response.isSuccessful && response.body() != null) {
-                    _mealFoodState.value = State.Success
-                } else {
-                    _mealFoodState.value = State.Empty
-                }
-            }
-            override fun onFailure(call: Call<Unit>, t: Throwable) {
-                _mealFoodState.value = State.Error(t.message!!)
-            }
-        })
-    }
-
-    fun deleteMealFoods(mealId: Int) {
-        _mealFoodState.value = State.Loading
-        service.deleteMealFoods(authHeader = authHeader, id = mealId).enqueue(object : Callback<Unit> {
-            override fun onResponse(call: Call<Unit>, response: Response<Unit>) {
-                if (response.isSuccessful && response.body() != null) {
-                    _mealFoodState.value = State.Success
-                } else {
-                    _mealFoodState.value = State.Empty
-                }
-            }
-            override fun onFailure(call: Call<Unit>, t: Throwable) {
-                _mealFoodState.value = State.Error(t.message!!)
-            }
-        })
-    }
 }

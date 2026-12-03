@@ -209,12 +209,12 @@ object GuidelinesHelper {
             }
             // If has maximum and bar more than full
             else if (progress >= 100 && dietaryGuideline.maximum > 0 && dietaryGuideline.amount > dietaryGuideline.maximum) {
-                feedbackTextView.text = cont.getString(R.string.feedback_negative, dietaryGuideline.description.toLowerCase(Locale.ROOT))
+                feedbackTextView.text = cont.getString(R.string.feedback_negative, dietaryGuideline.description.lowercase(Locale.ROOT))
                 feedbackTextView.setTextColor(getColor(cont, R.color.red))
             }
             // If has minimum and bar less than full
             else if (progress < 100 && dietaryGuideline.minimum != 0) {
-                feedbackTextView.text = cont.getString(R.string.feedback_encouraging, dietaryGuideline.plural.toLowerCase(Locale.ROOT))
+                feedbackTextView.text = cont.getString(R.string.feedback_encouraging, dietaryGuideline.plural.lowercase(Locale.ROOT))
                 feedbackTextView.setTextColor(getColor(cont, R.color.yellow))
             }
             // If only has maximum and bar lower than full (100)
